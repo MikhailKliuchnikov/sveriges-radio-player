@@ -1,103 +1,95 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import axios from "axios";
-import { BASE_URL } from "../../App";
+import useApi from "../../hooks/useApi";
 
-function formatSrUtc(srUtc) {
-  const timestamp = Number(srUtc?.match(/\d+/)?.[0]);
-  if (!timestamp) return "";
+// The API writes times as "/Date(1700000000000)/".
+function parseSrDate(value) {
+  return Number(value?.match(/\d+/)?.[0] ?? 0);
+}
 
+function formatTime(timestamp) {
   return new Date(timestamp).toLocaleTimeString("sv-SE", {
+    timeZone: "Europe/Stockholm",
     hour: "2-digit",
     minute: "2-digit",
   });
 }
 
-export default function ChannelPageId() {
-  const { channelId } = useParams();
-  const [channel, setChannel] = useState(null);
-  const [schedule, setSchedule] = useState([]);
-  const [error, setError] = useState(null);
+function Schedule({ channelId }) {
+  const [now] = useState(() => Date.now());
+  const { data, error, isLoading } = useApi(
+    `/scheduledepisodes?channelid=${channelId}&pagination=false`,
+  );
 
-  useEffect(() => {
-    let isMounted = true;
+  if (isLoading) return <p>Loading...</p>;
+  if (error) return <p role="alert">Could not load the schedule: {error}</p>;
 
-    async function loadChannelData() {
-      try {
-        const [channelResponse, scheduleResponse] = await Promise.all([
-          axios.get(`${BASE_URL}/channels/${channelId}?format=json`),
-          axios.get(
-            `${BASE_URL}/scheduledepisodes?channelid=${channelId}&format=json`,
-          ),
-        ]);
+  const upcoming = (data?.schedule ?? [])
+    .map((episode) => ({
+      ...episode,
+      start: parseSrDate(episode.starttimeutc),
+      end: parseSrDate(episode.endtimeutc),
+    }))
+    // The API also returns zero-minute placeholders, and not always in time order.
+    .filter((episode) => episode.end > now && episode.end > episode.start)
+    .sort((a, b) => a.start - b.start)
+    .slice(0, 10);
 
-        if (!isMounted) return;
-        setChannel(channelResponse.data.channel ?? null);
-        setSchedule(scheduleResponse.data.schedule ?? []);
-      } catch (err) {
-        if (!isMounted) return;
-        setError(err.message);
-      }
-    }
-
-    loadChannelData();
-    return () => {
-      isMounted = false;
-    };
-  }, [channelId]);
-
-  if (error) return <p>Error: {error}</p>;
-  if (!channel) return <p>Laddar kanal...</p>;
+  if (upcoming.length === 0) return <p>Nothing more is scheduled today.</p>;
 
   return (
-    <section>
-      <h1>{channel.name}</h1>
-      {channel.image ? <img src={channel.image} alt={channel.name} /> : null}
+    <ul className="schedule">
+      {upcoming.map((episode) => (
+        <li key={`${episode.start}-${episode.title}`}>
+          <span className="schedule-time">
+            {formatTime(episode.start)}–{formatTime(episode.end)}
+          </span>
+          <span>
+            {episode.program?.id ? (
+              <Link to={`/programs/${episode.program.id}`}>{episode.title}</Link>
+            ) : (
+              episode.title
+            )}
+            {episode.start <= now ? <strong className="on-air">On air</strong> : null}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export default function ChannelPageId({ onPlayChannel }) {
+  const { channelId } = useParams();
+  const { data, error, isLoading } = useApi(`/channels/${channelId}`);
+  const channel = data?.channel;
+
+  if (isLoading) return <p>Loading...</p>;
+  if (error) return <p role="alert">Could not load the channel: {error}</p>;
+  if (!channel) return <p>Channel not found.</p>;
+
+  return (
+    <article>
+      <Link className="back-link" to="/">← All channels</Link>
+      <div className="detail-header">
+        {channel.image ? <img src={channel.image} alt="" /> : null}
+        <div>
+          <h1>{channel.name}</h1>
+          {channel.channeltype ? <p className="muted">{channel.channeltype}</p> : null}
+        </div>
+      </div>
       {channel.tagline ? <p>{channel.tagline}</p> : null}
-      <ul>
-        {channel.channeltype ? <li>Type: {channel.channeltype}</li> : null}
-        {channel.color ? <li>Color: {channel.color}</li> : null}
-        {channel.siteurl ? (
-          <li>
-            Website:{" "}
-            <a href={channel.siteurl} target="_blank" rel="noreferrer">
-              {channel.siteurl}
-            </a>
-          </li>
-        ) : null}
-        {channel.liveaudio?.url ? (
-          <li>
-            Live stream:{" "}
-            <a href={channel.liveaudio.url} target="_blank" rel="noreferrer">
-              Open stream
-            </a>
-          </li>
-        ) : null}
-      </ul>
-      <h2>Schema</h2>
-      {schedule.length === 0 ? (
-        <p>Inga sändningar hittades.</p>
-      ) : (
-        <ul>
-          {schedule.slice(0, 20).map((episode) => (
-            <li key={episode.id}>
-              <strong>{episode.title}</strong>{" "}
-              <span>
-                {formatSrUtc(episode.starttimeutc)} -{" "}
-                {formatSrUtc(episode.endtimeutc)}
-              </span>
-              {episode.program?.id ? (
-                <>
-                  {" "}
-                  <Link to={`/programs/${episode.program.id}`}>
-                    ({episode.program.name ?? "Program"})
-                  </Link>
-                </>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+      {channel.liveaudio?.url ? (
+        <button onClick={() => onPlayChannel(channel)}>Listen live</button>
+      ) : null}
+      {channel.siteurl ? (
+        <p>
+          <a href={channel.siteurl} target="_blank" rel="noreferrer">
+            Visit the channel&apos;s website
+          </a>
+        </p>
+      ) : null}
+      <h2>Now and next</h2>
+      <Schedule key={channelId} channelId={channelId} />
+    </article>
   );
 }

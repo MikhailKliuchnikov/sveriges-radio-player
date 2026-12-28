@@ -10,9 +10,7 @@ import ProgramPageId from "./pages/ProgramsPage/ProgramPageId";
 
 import Header from "./components/Header/Header";
 import Footer from "./components/Footer/Footer";
-import PersistentPlayer from "./components/PersistantPlayer/PersistantPlayer";
-
-export const BASE_URL = "https://api.sr.se/api/v2";
+import PersistentPlayer from "./components/PersistentPlayer/PersistentPlayer";
 
 function mapChannelToStream(channel) {
   return {
@@ -25,7 +23,7 @@ function mapChannelToStream(channel) {
 function AppLayout({
   currentStream,
   isPlaying,
-  onTogglePlay,
+  onPlayingChange,
   onNext,
   onPrevious,
   canNext,
@@ -42,7 +40,7 @@ function AppLayout({
       <PersistentPlayer
         currentStream={currentStream}
         isPlaying={isPlaying}
-        onTogglePlay={onTogglePlay}
+        onPlayingChange={onPlayingChange}
         onNext={onNext}
         onPrevious={onPrevious}
         canNext={canNext}
@@ -55,7 +53,6 @@ function AppLayout({
   );
 }
 
-
 export default function App() {
   // radio player
   const [currentStream, setCurrentStream] = useState(null);
@@ -63,7 +60,6 @@ export default function App() {
   const [currentIndex, setCurrentIndex] = useState(-1);
   const [isPlaying, setIsPlaying] = useState(false);
   const [volume, setVolume] = useState(0.8);
-
 
   const handleSetChannelQueue = useCallback(
     (channels) => {
@@ -123,7 +119,7 @@ export default function App() {
           <AppLayout
             currentStream={currentStream}
             isPlaying={isPlaying}
-            onTogglePlay={() => setIsPlaying((prev) => !prev)}
+            onPlayingChange={setIsPlaying}
             onNext={handleNext}
             onPrevious={handlePrevious}
             canNext={
@@ -144,11 +140,14 @@ export default function App() {
             />
           }
         >
-          <Route index element={<p>Choose a channel from the left list.</p>} />
-          <Route path="channels/:channelId" element={<ChannelsPageId />} />
+          <Route index element={<p>Choose a channel to see what is on.</p>} />
+          <Route
+            path="channels/:channelId"
+            element={<ChannelsPageId onPlayChannel={handlePlayChannel} />}
+          />
         </Route>
         <Route path="/programs" element={<ProgramsPage />}>
-          <Route index element={<p>Choose a program from the left list.</p>} />
+          <Route index element={<p>Choose a program to read more about it.</p>} />
           <Route path=":programId" element={<ProgramPageId />} />
         </Route>
         <Route path="/favorites" element={<FavoritesPage />} />

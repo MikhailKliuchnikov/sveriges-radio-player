@@ -1,7 +1,7 @@
 export default function Footer() {
   return (
     <footer>
-      <small>Sveriges Radio App</small>
+      <small>Data and streams from Sveriges Radio&apos;s open API. Not an official app.</small>
     </footer>
   );
 }

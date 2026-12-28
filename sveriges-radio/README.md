@@ -1,17 +1,19 @@
 # Sveriges Radio player
 
 A web player for Swedish public radio, built on Sveriges Radio's open API. Browse channels and
-programmes, listen live, and save favourites. The player sits outside the page routes, so the
-radio keeps playing while you navigate.
+programs, listen live, see what is on now and next, and save favorites. The player sits outside the
+page routes, so the radio keeps playing while you navigate.
 
-My first working React app, built for a course (Frontend Developer, module 4).
+My first working React app, built for a course (Frontend Developer, module 4) and tidied up later.
 
 ## How it works
 
 - React Router: `App.jsx` holds the player state and renders the pages through `<Outlet />`, so
   only the page content changes on navigation and playback is never interrupted.
-- Data from `https://api.sr.se/api/v2` (no key needed), fetched with axios.
-- Favourite channels and programmes are kept in `localStorage`.
+- `hooks/useApi.js` fetches from `https://api.sr.se/api/v2` (no key needed) with axios, and cancels
+  requests that are no longer needed.
+- `hooks/useFavorites.js` keeps favorite channels and programs in `localStorage`. Only ids are
+  saved; the Favorites page looks up the names.
 
 ## Run it
 
@@ -21,6 +23,9 @@ pnpm install
 pnpm dev
 ```
 
-## Known gap
+## Limitations
 
-The programme schedule view doesn't work reliably, so it was left out.
+- The schedule covers the current day only.
+- There are no automated tests.
+
+Not affiliated with Sveriges Radio.
