@@ -1,48 +1,69 @@
 import { Link } from "react-router-dom";
-import FavoriteButton from "../../components/FavoriteButton/FavoriteButton";
+import Tile from "../../components/Tile/Tile";
 import useApi from "../../hooks/useApi";
 import useFavorites from "../../hooks/useFavorites";
 
-// Only ids are saved, so each favourite looks up its own current name.
-function FavoriteRow({ type, id, onRemove }) {
+// Only ids are saved, so each favorite looks up its own current name and cover.
+function FavoriteTile({ type, id, onAir, onPlayChannel, onRemove }) {
   const { data, isLoading } = useApi(`/${type}s/${id}`);
-  const name = isLoading ? "Loading..." : (data?.[type]?.name ?? `Unavailable ${type}`);
+  const item = data?.[type];
+  const name = isLoading ? "Loading..." : (item?.name ?? `Unavailable ${type}`);
 
   return (
-    <li className="item-row">
-      <Link to={`/${type}s/${id}`}>{name}</Link>
-      <FavoriteButton name={name} isFavorite onToggle={onRemove} />
-    </li>
+    <Tile
+      to={`/${type}s/${id}`}
+      image={item?.image ?? item?.programimage}
+      name={name}
+      subtitle={type === "channel" ? onAir[id] : item?.channel?.name}
+      onPlay={item?.liveaudio?.url ? () => onPlayChannel(item) : undefined}
+      isFavorite
+      onToggleFavorite={onRemove}
+    />
   );
 }
 
-function FavoriteList({ title, type, storageKey }) {
-  const [ids, toggleFavorite] = useFavorites(storageKey);
+export default function FavoritesPage({ onAir, onPlayChannel }) {
+  const [channelIds, toggleChannel] = useFavorites("favoriteChannelIds");
+  const [programIds, toggleProgram] = useFavorites("favoriteProgramIds");
 
-  return (
-    <section className="detail-panel">
-      <h2>{title}</h2>
-      {ids.length === 0 ? (
-        <p>No favorites yet. Press ☆ next to a {type} to add it.</p>
-      ) : (
-        <ul className="item-list">
-          {ids.map((id) => (
-            <FavoriteRow key={id} type={type} id={id} onRemove={() => toggleFavorite(id)} />
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-export default function FavoritesPage() {
   return (
     <>
-      <h1>Favorites</h1>
-      <div className="favorites-layout">
-        <FavoriteList title="Channels" type="channel" storageKey="favoriteChannelIds" />
-        <FavoriteList title="Programs" type="program" storageKey="favoriteProgramIds" />
+      <div className="page-head">
+        <h1>Favorites</h1>
       </div>
+      {channelIds.length + programIds.length === 0 ? (
+        <p>
+          Nothing here yet. Press the star on a <Link to="/">channel</Link> or a{" "}
+          <Link to="/programs">program</Link> to save it.
+        </p>
+      ) : null}
+      {channelIds.length > 0 ? (
+        <section>
+          <h2>Channels</h2>
+          <ul className="tile-grid">
+            {channelIds.map((id) => (
+              <FavoriteTile
+                key={id}
+                type="channel"
+                id={id}
+                onAir={onAir}
+                onPlayChannel={onPlayChannel}
+                onRemove={() => toggleChannel(id)}
+              />
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {programIds.length > 0 ? (
+        <section>
+          <h2>Programs</h2>
+          <ul className="tile-grid">
+            {programIds.map((id) => (
+              <FavoriteTile key={id} type="program" id={id} onRemove={() => toggleProgram(id)} />
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </>
   );
 }

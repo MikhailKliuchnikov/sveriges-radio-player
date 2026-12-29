@@ -1,39 +1,75 @@
 :root {
-  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-  color: #0f172a;
-  background: radial-gradient(circle at 10% 10%, #e0f2fe 0%, #f8fafc 40%, #eef2ff 100%);
+  color-scheme: dark;
+  --ground: #121316;
+  --raised: #1e2026;
+  --line: #32353e;
+  --text: #f6f6f4;
+  --muted: #b3b6bf;
+  --star: #ffc83d;
 
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  font-family: "Familjen Grotesk Variable", "Segoe UI", Arial, sans-serif;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--ground);
+}
+
+* {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
   min-width: 320px;
-  min-height: 100vh;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+h1,
+h2 {
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+}
+
+h2 {
+  margin: 2.4rem 0 1rem;
+  font-size: 1.5rem;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
 }
 
 button {
-  border-radius: 10px;
-  border: 1px solid #bfdbfe;
-  padding: 0.4em 0.8em;
-  font-size: 0.95em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--raised);
   font-weight: 600;
-  font-family: inherit;
-  background-color: #fff;
   cursor: pointer;
-  transition: border-color 0.2s, transform 0.12s, box-shadow 0.2s;
 }
-button:hover {
-  border-color: #4f7de2;
-  box-shadow: 0 6px 12px rgba(59, 130, 246, 0.18);
-  transform: translateY(-1px);
+
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
+
+:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
 }

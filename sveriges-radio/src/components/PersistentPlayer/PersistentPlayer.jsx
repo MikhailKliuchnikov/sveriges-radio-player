@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import Icon from "../Icon/Icon";
 
 export default function PersistentPlayer({
   currentStream,
+  onAirTitle,
   isPlaying,
   onPlayingChange,
   onNext,
@@ -33,34 +36,55 @@ export default function PersistentPlayer({
     }
   }, [url, isPlaying, onPlayingChange]);
 
+  const hasFailed = Boolean(url) && failedUrl === url;
+
   return (
-    <section className="persistent-player" aria-label="Player">
+    <section
+      className="persistent-player"
+      aria-label="Player"
+      style={currentStream?.image ? { "--cover": `url("${currentStream.image}")` } : undefined}
+    >
+      <div className="player-now">
+        {currentStream?.image ? <img src={currentStream.image} alt="" /> : null}
+        <div aria-live="polite">
+          <p className="player-status">
+            {currentStream ? (
+              <Link to={`/channels/${currentStream.id}`}>{currentStream.name}</Link>
+            ) : (
+              "Choose a channel to start listening"
+            )}
+          </p>
+          {hasFailed ? (
+            <p className="player-show">This channel could not be played</p>
+          ) : onAirTitle ? (
+            <p className="player-show">{onAirTitle}</p>
+          ) : null}
+        </div>
+      </div>
       <div className="player-controls">
-        <button onClick={onPrevious} disabled={!canPrevious}>
-          Previous
+        <button aria-label="Previous channel" onClick={onPrevious} disabled={!canPrevious}>
+          <Icon name="previous" />
         </button>
         <button
-          className="play-btn"
+          className="round-btn play-btn"
+          aria-label={isPlaying ? "Pause" : "Play"}
           onClick={() => {
             setFailedUrl(null);
             onPlayingChange(!isPlaying);
           }}
           disabled={!url}
         >
-          {isPlaying ? "Pause" : "Play"}
+          <Icon name={isPlaying ? "pause" : "play"} />
         </button>
-        <button onClick={onNext} disabled={!canNext}>
-          Next
+        <button aria-label="Next channel" onClick={onNext} disabled={!canNext}>
+          <Icon name="next" />
         </button>
       </div>
-      <p className="player-status" aria-live="polite">
-        {currentStream ? currentStream.name : "Choose a channel to start listening"}
-        {url && failedUrl === url ? " could not be played" : null}
-      </p>
       <label className="player-volume">
-        Volume
+        <Icon name="volume" />
         <input
           type="range"
+          aria-label="Volume"
           min="0"
           max="1"
           step="0.05"

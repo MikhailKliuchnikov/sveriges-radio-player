@@ -1,55 +1,78 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useMatch } from "react-router-dom";
-import FavoriteButton from "../../components/FavoriteButton/FavoriteButton";
-import Pagination from "../../components/Pagination/Pagination";
+import Tile from "../../components/Tile/Tile";
 import useApi from "../../hooks/useApi";
 import useFavorites from "../../hooks/useFavorites";
 
-export default function ChannelsPage({ onPlayChannel, onSetChannelQueue }) {
-  const [page, setPage] = useState(1);
-  const { data, error, isLoading } = useApi(`/channels?page=${page}&size=20`);
+// The API's own channel types, in the order they are shown.
+const GROUPS = [
+  { type: "Rikskanal", title: "National" },
+  { type: "Lokal kanal", title: "Local" },
+  { type: "Minoritet och språk", title: "Minority languages" },
+  { type: "Fler kanaler", title: "More channels" },
+  { type: "Extrakanaler", title: "Extra broadcasts" },
+];
+
+function groupChannels(channels) {
+  const known = GROUPS.map((group) => group.type);
+  const others = channels.filter((channel) => !known.includes(channel.channeltype));
+
+  return [
+    ...GROUPS.map((group) => ({
+      title: group.title,
+      channels: channels.filter((channel) => channel.channeltype === group.type),
+    })),
+    { title: "Other", channels: others },
+  ].filter((group) => group.channels.length > 0);
+}
+
+export default function ChannelsPage({ onAir, onPlayChannel, onSetChannelQueue }) {
+  const [search, setSearch] = useState("");
+  const { data, error, isLoading } = useApi("/channels?pagination=false");
   const [favoriteIds, toggleFavorite] = useFavorites("favoriteChannelIds");
-  const isDetailOpen = Boolean(useMatch("/channels/:channelId"));
 
   useEffect(() => {
     if (data) onSetChannelQueue(data.channels);
   }, [onSetChannelQueue, data]);
 
+  const query = search.trim().toLowerCase();
+  const matches = (data?.channels ?? []).filter((channel) =>
+    `${channel.name} ${onAir[channel.id] ?? ""}`.toLowerCase().includes(query),
+  );
+
   return (
-    <section className={isDetailOpen ? "split-layout detail-open" : "split-layout"}>
-      <aside className="left-panel">
-        <h2>Channels</h2>
-        {error ? <p role="alert">Could not load the channels: {error}</p> : null}
-        {!data && isLoading ? <p>Loading...</p> : null}
-        <ul className="item-list" aria-busy={isLoading}>
-          {data?.channels.map((channel) => (
-            <li key={channel.id} className="item-row">
-              <button
-                aria-label={`Play ${channel.name}`}
-                onClick={() => onPlayChannel(channel)}
-                disabled={!channel.liveaudio?.url}
-              >
-                Play
-              </button>
-              <NavLink to={`/channels/${channel.id}`}>{channel.name}</NavLink>
-              <FavoriteButton
-                name={channel.name}
-                isFavorite={favoriteIds.includes(channel.id)}
-                onToggle={() => toggleFavorite(channel.id)}
-              />
-            </li>
-          ))}
-        </ul>
-        <Pagination
-          page={page}
-          hasNext={Boolean(data?.pagination?.nextpage)}
-          isLoading={isLoading}
-          onChange={setPage}
+    <>
+      <div className="page-head">
+        <h1>On air now</h1>
+        <input
+          type="search"
+          aria-label="Search channels"
+          placeholder="Search channels or shows"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
         />
-      </aside>
-      <section className="detail-panel">
-        <Outlet />
-      </section>
-    </section>
+      </div>
+      {error ? <p role="alert">Could not load the channels: {error}</p> : null}
+      {isLoading ? <p>Loading...</p> : null}
+      {data && matches.length === 0 ? <p>No channel matches “{search}”.</p> : null}
+      {groupChannels(matches).map((group) => (
+        <section key={group.title}>
+          <h2>{group.title}</h2>
+          <ul className={group.title === "National" ? "tile-grid large" : "tile-grid"}>
+            {group.channels.map((channel) => (
+              <Tile
+                key={channel.id}
+                to={`/channels/${channel.id}`}
+                image={channel.image}
+                name={channel.name}
+                subtitle={onAir[channel.id]}
+                onPlay={channel.liveaudio?.url ? () => onPlayChannel(channel) : undefined}
+                isFavorite={favoriteIds.includes(channel.id)}
+                onToggleFavorite={() => toggleFavorite(channel.id)}
+              />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </>
   );
 }

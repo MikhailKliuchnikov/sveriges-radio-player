@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import DetailHero from "../../components/DetailHero/DetailHero";
+import FavoriteButton from "../../components/FavoriteButton/FavoriteButton";
+import Icon from "../../components/Icon/Icon";
 import useApi from "../../hooks/useApi";
+import useFavorites from "../../hooks/useFavorites";
 
 // The API writes times as "/Date(1700000000000)/".
 function parseSrDate(value) {
@@ -40,7 +44,10 @@ function Schedule({ channelId }) {
   return (
     <ul className="schedule">
       {upcoming.map((episode) => (
-        <li key={`${episode.start}-${episode.title}`}>
+        <li
+          key={`${episode.start}-${episode.title}`}
+          className={episode.start <= now ? "current" : undefined}
+        >
           <span className="schedule-time">
             {formatTime(episode.start)}–{formatTime(episode.end)}
           </span>
@@ -58,9 +65,10 @@ function Schedule({ channelId }) {
   );
 }
 
-export default function ChannelPageId({ onPlayChannel }) {
+export default function ChannelPageId({ onAir, onPlayChannel }) {
   const { channelId } = useParams();
   const { data, error, isLoading } = useApi(`/channels/${channelId}`);
+  const [favoriteIds, toggleFavorite] = useFavorites("favoriteChannelIds");
   const channel = data?.channel;
 
   if (isLoading) return <p>Loading...</p>;
@@ -69,27 +77,36 @@ export default function ChannelPageId({ onPlayChannel }) {
 
   return (
     <article>
-      <Link className="back-link" to="/">← All channels</Link>
-      <div className="detail-header">
-        {channel.image ? <img src={channel.image} alt="" /> : null}
-        <div>
-          <h1>{channel.name}</h1>
-          {channel.channeltype ? <p className="muted">{channel.channeltype}</p> : null}
-        </div>
+      <DetailHero image={channel.image} title={channel.name} subtitle={onAir[channel.id]}>
+        {channel.liveaudio?.url ? (
+          <button className="primary-btn" onClick={() => onPlayChannel(channel)}>
+            <Icon name="play" />
+            Listen live
+          </button>
+        ) : null}
+        <FavoriteButton
+          name={channel.name}
+          isFavorite={favoriteIds.includes(channel.id)}
+          onToggle={() => toggleFavorite(channel.id)}
+        />
+      </DetailHero>
+      <div className="detail-body">
+        <section>
+          <h2>Now and next</h2>
+          <Schedule key={channelId} channelId={channelId} />
+        </section>
+        <section>
+          <h2>About</h2>
+          {channel.tagline ? <p>{channel.tagline}</p> : null}
+          {channel.siteurl ? (
+            <p>
+              <a href={channel.siteurl} target="_blank" rel="noreferrer">
+                Visit the channel&apos;s website
+              </a>
+            </p>
+          ) : null}
+        </section>
       </div>
-      {channel.tagline ? <p>{channel.tagline}</p> : null}
-      {channel.liveaudio?.url ? (
-        <button onClick={() => onPlayChannel(channel)}>Listen live</button>
-      ) : null}
-      {channel.siteurl ? (
-        <p>
-          <a href={channel.siteurl} target="_blank" rel="noreferrer">
-            Visit the channel&apos;s website
-          </a>
-        </p>
-      ) : null}
-      <h2>Now and next</h2>
-      <Schedule key={channelId} channelId={channelId} />
     </article>
   );
 }

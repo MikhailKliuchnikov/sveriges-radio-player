@@ -1,3 +1,5 @@
+import Icon from "../Icon/Icon";
+
 export default function FavoriteButton({ name, isFavorite, onToggle }) {
   return (
     <button
@@ -6,7 +8,7 @@ export default function FavoriteButton({ name, isFavorite, onToggle }) {
       aria-pressed={isFavorite}
       onClick={onToggle}
     >
-      {isFavorite ? "★" : "☆"}
+      <Icon name="star" />
     </button>
   );
 }

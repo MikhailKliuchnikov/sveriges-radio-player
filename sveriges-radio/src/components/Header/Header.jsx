@@ -1,4 +1,5 @@
-import { NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import Icon from "../Icon/Icon";
 
 export default function Header() {
   const { pathname } = useLocation();
@@ -6,16 +7,18 @@ export default function Header() {
 
   return (
     <header className="app-header">
+      <Link to="/" className="brand">
+        <span className="brand-mark">
+          <Icon name="play" />
+        </span>
+        <span className="brand-name">Radio player</span>
+      </Link>
       <nav className="top-nav">
         <NavLink to="/" className={onChannels ? "active" : ""}>
           Channels
         </NavLink>
-        <NavLink to="/programs" className={({ isActive }) => (isActive ? "active" : "")}>
-          Programs
-        </NavLink>
-        <NavLink to="/favorites" className={({ isActive }) => (isActive ? "active" : "")}>
-          Favorites
-        </NavLink>
+        <NavLink to="/programs">Programs</NavLink>
+        <NavLink to="/favorites">Favorites</NavLink>
       </nav>
     </header>
   );

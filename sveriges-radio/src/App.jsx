@@ -8,6 +8,8 @@ import FavoritesPage from "./pages/FavoritesPage/FavoritesPage";
 import ChannelsPageId from "./pages/ChannelsPage/ChannelPageId";
 import ProgramPageId from "./pages/ProgramsPage/ProgramPageId";
 
+import useOnAir from "./hooks/useOnAir";
+
 import Header from "./components/Header/Header";
 import Footer from "./components/Footer/Footer";
 import PersistentPlayer from "./components/PersistentPlayer/PersistentPlayer";
@@ -16,12 +18,14 @@ function mapChannelToStream(channel) {
   return {
     id: channel.id,
     name: channel.name,
+    image: channel.image,
     url: channel.liveaudio?.url ?? null,
   };
 }
 
 function AppLayout({
   currentStream,
+  onAirTitle,
   isPlaying,
   onPlayingChange,
   onNext,
@@ -39,6 +43,7 @@ function AppLayout({
       </main>
       <PersistentPlayer
         currentStream={currentStream}
+        onAirTitle={onAirTitle}
         isPlaying={isPlaying}
         onPlayingChange={onPlayingChange}
         onNext={onNext}
@@ -54,6 +59,8 @@ function AppLayout({
 }
 
 export default function App() {
+  const onAir = useOnAir();
+
   // radio player
   const [currentStream, setCurrentStream] = useState(null);
   const [channelQueue, setChannelQueue] = useState([]);
@@ -118,6 +125,7 @@ export default function App() {
         element={
           <AppLayout
             currentStream={currentStream}
+            onAirTitle={currentStream ? onAir[currentStream.id] : undefined}
             isPlaying={isPlaying}
             onPlayingChange={setIsPlaying}
             onNext={handleNext}
@@ -135,22 +143,23 @@ export default function App() {
           path="/"
           element={
             <ChannelsPage
+              onAir={onAir}
               onPlayChannel={handlePlayChannel}
               onSetChannelQueue={handleSetChannelQueue}
             />
           }
-        >
-          <Route index element={<p>Choose a channel to see what is on.</p>} />
-          <Route
-            path="channels/:channelId"
-            element={<ChannelsPageId onPlayChannel={handlePlayChannel} />}
-          />
-        </Route>
-        <Route path="/programs" element={<ProgramsPage />}>
-          <Route index element={<p>Choose a program to read more about it.</p>} />
-          <Route path=":programId" element={<ProgramPageId />} />
-        </Route>
-        <Route path="/favorites" element={<FavoritesPage />} />
+        />
+        <Route
+          path="/channels/:channelId"
+          element={<ChannelsPageId onAir={onAir} onPlayChannel={handlePlayChannel} />}
+        />
+        <Route path="/programs" element={<ProgramsPage />} />
+        <Route path="/programs/:programId" element={<ProgramPageId />} />
+        <Route
+          path="/favorites"
+          element={<FavoritesPage onAir={onAir} onPlayChannel={handlePlayChannel} />}
+        />
+        <Route path="*" element={<p>There is no page at this address.</p>} />
       </Route>
     </Routes>
   );
